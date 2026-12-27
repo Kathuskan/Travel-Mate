@@ -2,9 +2,15 @@ import { NextResponse } from "next/server";
 
 const DEFAULT_BACKEND_URL = "http://localhost:8000";
 
-export async function proxyAdminGet(
+export interface ProxyRequestOptions {
+  searchParams?: URLSearchParams;
+  body?: unknown;
+}
+
+export async function proxyAdminRequest(
+  method: "GET" | "POST" | "PATCH",
   backendPath: string,
-  searchParams?: URLSearchParams,
+  options: ProxyRequestOptions = {},
 ): Promise<NextResponse> {
   const adminApiKey = process.env.ADMIN_API_KEY?.trim();
   if (!adminApiKey) {
@@ -18,19 +24,26 @@ export async function proxyAdminGet(
   }
 
   const baseUrl = (process.env.BACKEND_API_URL || DEFAULT_BACKEND_URL).replace(/\/+$/, "");
-  const query = searchParams?.toString();
+  const query = options.searchParams?.toString();
   const targetUrl = `${baseUrl}${backendPath}${query ? `?${query}` : ""}`;
 
-  try {
-    const upstream = await fetch(targetUrl, {
-      method: "GET",
-      headers: {
-        "X-Admin-API-Key": adminApiKey,
-        Accept: "application/json",
-      },
-      cache: "no-store",
-    });
+  const headers: Record<string, string> = {
+    "X-Admin-API-Key": adminApiKey,
+    Accept: "application/json",
+  };
+  const init: RequestInit = {
+    method,
+    headers,
+    cache: "no-store",
+  };
 
+  if (options.body !== undefined) {
+    headers["Content-Type"] = "application/json";
+    init.body = JSON.stringify(options.body);
+  }
+
+  try {
+    const upstream = await fetch(targetUrl, init);
     const contentType = upstream.headers.get("content-type") || "";
     if (contentType.includes("application/json")) {
       const data = await upstream.json();
@@ -54,4 +67,11 @@ export async function proxyAdminGet(
       { status: 503 },
     );
   }
+}
+
+export async function proxyAdminGet(
+  backendPath: string,
+  searchParams?: URLSearchParams,
+): Promise<NextResponse> {
+  return proxyAdminRequest("GET", backendPath, { searchParams });
 }

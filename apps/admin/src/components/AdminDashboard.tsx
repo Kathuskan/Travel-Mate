@@ -2,11 +2,15 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { DestinationDrawer } from "@/components/DestinationDrawer";
+import { ImportPanel } from "@/components/ImportPanel";
 import { ApiClientError, fetchAdminStats, fetchReviewQueue } from "@/lib/api";
 import {
   PILOT_DISTRICTS,
+  type AdminDestination,
   type AdminStats,
   type FeeStatus,
+  type ImportJob,
   type ReviewQueueResponse,
   type VerificationStatus,
 } from "@/lib/types";
@@ -109,6 +113,10 @@ export function AdminDashboard() {
   const [loadingStats, setLoadingStats] = useState<boolean>(true);
   const [loadingQueue, setLoadingQueue] = useState<boolean>(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
+  const [selectedDestination, setSelectedDestination] = useState<AdminDestination | null>(null);
 
   const loadStats = useCallback(async () => {
     setLoadingStats(true);
@@ -169,10 +177,37 @@ export function AdminDashboard() {
     setOffset(0);
   };
 
-  const handleRefresh = () => {
+  const handleRefresh = useCallback(() => {
     void loadStats();
     void loadQueue();
+  }, [loadStats, loadQueue]);
+
+  const handleOpenCreate = () => {
+    setSelectedDestination(null);
+    setDrawerOpen(true);
   };
+
+  const handleOpenEdit = (item: AdminDestination) => {
+    setSelectedDestination(item);
+    setDrawerOpen(true);
+  };
+
+  const handleDrawerSaved = (_saved: AdminDestination, message: string) => {
+    setDrawerOpen(false);
+    setSelectedDestination(null);
+    setSuccessMessage(message);
+    handleRefresh();
+  };
+
+  const handleImportCompleted = useCallback(
+    (job: ImportJob) => {
+      setSuccessMessage(
+        `Import for ${job.region} completed (${job.valid_records}/${job.total_records} valid, ${job.duplicate_flags} duplicate flags).`,
+      );
+      handleRefresh();
+    },
+    [handleRefresh],
+  );
 
   const totalItems = queue?.total ?? 0;
   const rangeStart = totalItems === 0 ? 0 : offset + 1;
@@ -192,7 +227,7 @@ export function AdminDashboard() {
               </span>
             </div>
             <p className="mt-1 text-sm text-slate-500">
-              Destination data verification overview for Sri Lanka pilot districts
+              Destination data verification & moderation for Sri Lanka pilot districts
             </p>
           </div>
 
@@ -207,8 +242,15 @@ export function AdminDashboard() {
             ))}
             <button
               type="button"
+              onClick={handleOpenCreate}
+              className="ml-1 inline-flex items-center rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-sky-700"
+            >
+              + New Destination
+            </button>
+            <button
+              type="button"
               onClick={handleRefresh}
-              className="ml-1 inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm transition hover:bg-slate-50"
+              className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm transition hover:bg-slate-50"
             >
               Refresh
             </button>
@@ -217,6 +259,22 @@ export function AdminDashboard() {
       </header>
 
       <main className="mx-auto max-w-7xl space-y-6 px-6 py-8">
+        {successMessage && (
+          <div
+            role="status"
+            className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+          >
+            <span>{successMessage}</span>
+            <button
+              type="button"
+              onClick={() => setSuccessMessage(null)}
+              className="ml-4 text-xs font-medium text-emerald-700 hover:underline"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
         {errorMessage && (
           <div
             role="alert"
@@ -283,6 +341,9 @@ export function AdminDashboard() {
           )}
         </section>
 
+        {/* Pilot Import Trigger Panel */}
+        <ImportPanel onImportCompleted={handleImportCompleted} />
+
         {/* Verification Queue Table */}
         <section
           aria-label="Verification Queue"
@@ -292,7 +353,7 @@ export function AdminDashboard() {
             <div>
               <h2 className="text-base font-semibold text-slate-900">Verification Queue</h2>
               <p className="text-xs text-slate-500">
-                Only records with status Verified appear in public search and nearby endpoints.
+                Click any row to inspect, edit, approve, or reject a destination.
               </p>
             </div>
 
@@ -387,7 +448,11 @@ export function AdminDashboard() {
                   </tr>
                 ) : (
                   queue.items.map((item) => (
-                    <tr key={item.id} className="hover:bg-slate-50/70">
+                    <tr
+                      key={item.id}
+                      onClick={() => handleOpenEdit(item)}
+                      className="cursor-pointer transition hover:bg-sky-50/50"
+                    >
                       <td className="px-6 py-4">
                         <div className="font-medium text-slate-900">{item.name}</div>
                         <div className="mt-0.5 text-xs text-slate-500">
@@ -463,6 +528,13 @@ export function AdminDashboard() {
           )}
         </section>
       </main>
+
+      <DestinationDrawer
+        isOpen={drawerOpen}
+        destination={selectedDestination}
+        onClose={() => setDrawerOpen(false)}
+        onSaved={handleDrawerSaved}
+      />
     </div>
   );
 }

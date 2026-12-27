@@ -1,6 +1,12 @@
 import type {
+  AdminDestination,
+  AdminDestinationCreatePayload,
+  AdminDestinationUpdatePayload,
   AdminStats,
   ApiErrorPayload,
+  AuditLogListResponse,
+  ImportJob,
+  PilotDistrict,
   ReviewQueueResponse,
   VerificationStatus,
 } from "@/lib/types";
@@ -77,4 +83,60 @@ export async function fetchReviewQueue(
     cache: "no-store",
   });
   return parseJsonOrThrow<ReviewQueueResponse>(response);
+}
+
+export async function createAdminDestination(
+  payload: AdminDestinationCreatePayload,
+): Promise<AdminDestination> {
+  const response = await fetch("/api/admin/destinations", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    cache: "no-store",
+  });
+  return parseJsonOrThrow<AdminDestination>(response);
+}
+
+export async function updateAdminDestination(
+  destinationId: string,
+  payload: AdminDestinationUpdatePayload,
+): Promise<AdminDestination> {
+  const response = await fetch(`/api/admin/destinations/${encodeURIComponent(destinationId)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    cache: "no-store",
+  });
+  return parseJsonOrThrow<AdminDestination>(response);
+}
+
+export async function triggerPilotImport(region: PilotDistrict): Promise<ImportJob> {
+  const response = await fetch("/api/admin/imports", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ region }),
+    cache: "no-store",
+  });
+  return parseJsonOrThrow<ImportJob>(response);
+}
+
+export async function fetchImportJob(jobId: string): Promise<ImportJob> {
+  const response = await fetch(`/api/admin/imports/${encodeURIComponent(jobId)}`, {
+    cache: "no-store",
+  });
+  return parseJsonOrThrow<ImportJob>(response);
+}
+
+export async function fetchAuditLogs(
+  entityId?: string,
+  limit = 10,
+): Promise<AuditLogListResponse> {
+  const params = new URLSearchParams({ limit: String(limit), offset: "0" });
+  if (entityId) {
+    params.set("entity_id", entityId);
+  }
+  const response = await fetch(`/api/admin/audit-logs?${params.toString()}`, {
+    cache: "no-store",
+  });
+  return parseJsonOrThrow<AuditLogListResponse>(response);
 }
