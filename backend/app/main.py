@@ -1,9 +1,15 @@
 from fastapi import FastAPI
 
+from app.api.v1.routes import router as routes_router
+from app.core.errors import register_exception_handlers
+
 app = FastAPI(
     title="Travel Mate API",
     version="0.1.0",
 )
+
+register_exception_handlers(app)
+app.include_router(routes_router)
 
 
 @app.get("/health")

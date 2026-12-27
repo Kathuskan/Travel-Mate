@@ -18,5 +18,8 @@ fi
 echo "==> Running ruff check backend"
 $RUFF check backend
 
+echo "==> Running ruff check pipelines"
+$RUFF check pipelines
+
 echo "==> Running pytest backend/tests"
 PYTHONPATH="$ROOT_DIR/backend${PYTHONPATH:+:$PYTHONPATH}" $PYTEST backend/tests
