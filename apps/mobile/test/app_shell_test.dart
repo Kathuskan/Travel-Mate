@@ -1,9 +1,9 @@
 import 'dart:convert';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:travel_mate/data/api_client.dart';
 import 'package:travel_mate/main.dart';
 
@@ -37,7 +37,21 @@ void main() {
         client: mockClient,
       );
 
-      await tester.pumpWidget(TravelMateApp(apiClient: apiClient));
+      await tester.pumpWidget(
+        TravelMateApp(
+          apiClient: apiClient,
+          mapCanvasBuilder: (
+            context, {
+            required origin,
+            required radiusKm,
+            required destinations,
+            required selectedDestinationId,
+            required onSelectDestination,
+            required onSearchThisArea,
+          }) =>
+              const SizedBox(key: Key('stub_map_canvas')),
+        ),
+      );
       await tester.pumpAndSettle();
 
       // P0-only navigation: Home and Explore Map tabs (no Saved/Profile tabs)
@@ -65,10 +79,8 @@ void main() {
       // Switch to Explore Map tab
       await tester.tap(find.text('Explore Map'));
       await tester.pumpAndSettle();
-      expect(
-        find.text('2 categories ready for map discovery.'),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('stub_map_canvas')), findsOneWidget);
+      expect(find.byKey(const Key('map_to_list_button')), findsOneWidget);
     },
   );
 }
