@@ -5,6 +5,7 @@ import 'package:travel_mate/data/api_client.dart';
 import 'package:travel_mate/data/location_service.dart';
 import 'package:travel_mate/state/discovery_provider.dart';
 import 'package:travel_mate/ui/app_shell.dart';
+import 'package:travel_mate/ui/screens/destination_detail_screen.dart';
 import 'package:travel_mate/ui/widgets/maplibre_canvas.dart';
 
 void main() {
@@ -17,12 +18,14 @@ class TravelMateApp extends StatelessWidget {
     this.apiClient,
     this.locationService,
     this.mapCanvasBuilder,
+    this.onLaunchUrl,
     this.autoLoadCategories = true,
   });
 
   final TravelMateApiClient? apiClient;
   final LocationService? locationService;
   final MapCanvasBuilder? mapCanvasBuilder;
+  final LaunchUrlCallback? onLaunchUrl;
   final bool autoLoadCategories;
 
   @override
@@ -39,6 +42,7 @@ class TravelMateApp extends StatelessWidget {
         home: AppShell(
           autoLoadCategories: autoLoadCategories,
           mapCanvasBuilder: mapCanvasBuilder,
+          onLaunchUrl: onLaunchUrl,
         ),
       ),
     );
