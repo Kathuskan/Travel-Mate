@@ -4,6 +4,7 @@ import 'package:travel_mate/core/theme.dart';
 import 'package:travel_mate/data/location_service.dart';
 import 'package:travel_mate/data/models.dart';
 import 'package:travel_mate/state/discovery_provider.dart';
+import 'package:travel_mate/ui/screens/destination_detail_screen.dart';
 import 'package:travel_mate/ui/widgets/destination_card.dart';
 import 'package:travel_mate/ui/widgets/filter_bottom_sheet.dart';
 import 'package:travel_mate/ui/widgets/maplibre_canvas.dart';
@@ -13,10 +14,12 @@ class ExploreMapScreen extends StatefulWidget {
     super.key,
     this.mapCanvasBuilder,
     this.onViewDetails,
+    this.onLaunchUrl,
   });
 
   final MapCanvasBuilder? mapCanvasBuilder;
   final ValueChanged<DestinationSummary>? onViewDetails;
+  final LaunchUrlCallback? onLaunchUrl;
 
   @override
   State<ExploreMapScreen> createState() => _ExploreMapScreenState();
@@ -333,15 +336,15 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                     onViewDetails: widget.onViewDetails != null
                         ? () => widget.onViewDetails!(selectedDestination!)
                         : () {
-                            ScaffoldMessenger.of(context)
-                              ..hideCurrentSnackBar()
-                              ..showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    'Destination details for ${selectedDestination!.name} will open in T-13.',
-                                  ),
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => DestinationDetailScreen(
+                                  destinationId: selectedDestination!.id,
+                                  summary: selectedDestination,
+                                  onLaunchUrl: widget.onLaunchUrl,
                                 ),
-                              );
+                              ),
+                            );
                           },
                   ),
                 ),

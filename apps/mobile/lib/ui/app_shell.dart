@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:travel_mate/state/discovery_provider.dart';
+import 'package:travel_mate/ui/screens/destination_detail_screen.dart';
 import 'package:travel_mate/ui/screens/explore_map_screen.dart';
 import 'package:travel_mate/ui/screens/home_screen.dart';
+import 'package:travel_mate/ui/widgets/location_picker_sheet.dart';
 import 'package:travel_mate/ui/widgets/maplibre_canvas.dart';
 
 class AppShell extends StatefulWidget {
@@ -10,10 +12,12 @@ class AppShell extends StatefulWidget {
     super.key,
     this.autoLoadCategories = true,
     this.mapCanvasBuilder,
+    this.onLaunchUrl,
   });
 
   final bool autoLoadCategories;
   final MapCanvasBuilder? mapCanvasBuilder;
+  final LaunchUrlCallback? onLaunchUrl;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -30,6 +34,29 @@ class _AppShellState extends State<AppShell> {
         }
         context.read<DiscoveryProvider>().loadCategories();
       });
+    }
+  }
+
+  Future<void> _handleNearMe() async {
+    final provider = context.read<DiscoveryProvider>();
+    final lookup = await provider.triggerNearMe();
+    if (!mounted) {
+      return;
+    }
+
+    if (!lookup.isGranted) {
+      final beforeLocation = provider.activeLocation;
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        builder: (_) => const LocationPickerSheet(),
+      );
+      if (!mounted) {
+        return;
+      }
+      if (provider.activeLocation != beforeLocation || provider.activeLocation.isManual) {
+        await provider.runNearMeAtActiveLocation();
+      }
     }
   }
 
@@ -53,8 +80,11 @@ class _AppShellState extends State<AppShell> {
       ),
       body: SafeArea(
         child: selectedIndex == 0
-            ? const HomeScreen()
-            : ExploreMapScreen(mapCanvasBuilder: widget.mapCanvasBuilder),
+            ? HomeScreen(onLaunchUrl: widget.onLaunchUrl)
+            : ExploreMapScreen(
+                mapCanvasBuilder: widget.mapCanvasBuilder,
+                onLaunchUrl: widget.onLaunchUrl,
+              ),
       ),
       floatingActionButton: Semantics(
         button: true,
@@ -62,19 +92,7 @@ class _AppShellState extends State<AppShell> {
         child: FloatingActionButton.extended(
           key: const Key('near_me_fab'),
           tooltip: 'Explore Near Me',
-          onPressed: () {
-            provider.triggerNearMe();
-            ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(
-                SnackBar(
-                  content: Text(
-                    provider.nearMeStatusMessage ??
-                        'Explore Near Me requested.',
-                  ),
-                ),
-              );
-          },
+          onPressed: provider.isRequestingLocation ? null : _handleNearMe,
           icon: const Icon(Icons.my_location),
           label: const Text('Near Me'),
         ),

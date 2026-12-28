@@ -5,13 +5,45 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:travel_mate/data/api_client.dart';
+import 'package:travel_mate/data/location_service.dart';
 import 'package:travel_mate/main.dart';
+
+class _FakeGrantedLocationService implements LocationService {
+  @override
+  Future<LocationLookupResult> getCurrentLocation() async {
+    return const LocationLookupResult(
+      status: LocationPermissionStatus.granted,
+      location: LocationResult(
+        latitude: 7.2936,
+        longitude: 80.6413,
+        label: 'Current GPS Location',
+        isManual: false,
+      ),
+    );
+  }
+}
 
 void main() {
   testWidgets(
     'AppShell renders Home & Explore Map tabs, floating Near Me button, and categories',
     (WidgetTester tester) async {
+      var nearbyCalled = false;
+
       final mockClient = MockClient((request) async {
+        if (request.url.path == '/api/v1/nearby') {
+          nearbyCalled = true;
+          return http.Response(
+            jsonEncode({
+              'total': 0,
+              'limit': 20,
+              'offset': 0,
+              'completeness': 'complete',
+              'results': [],
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
         return http.Response(
           jsonEncode([
             {
@@ -40,6 +72,7 @@ void main() {
       await tester.pumpWidget(
         TravelMateApp(
           apiClient: apiClient,
+          locationService: _FakeGrantedLocationService(),
           mapCanvasBuilder: (
             context, {
             required origin,
@@ -64,17 +97,14 @@ void main() {
       expect(find.text('Nature & Waterfalls'), findsOneWidget);
       expect(find.text('Historical & Cultural'), findsOneWidget);
 
-      // Floating Near Me button with accessible label & tap feedback
+      // Floating Near Me button triggers live /api/v1/nearby
       final nearMeFinder = find.byKey(const Key('near_me_fab'));
       expect(nearMeFinder, findsOneWidget);
       expect(find.text('Near Me'), findsOneWidget);
 
       await tester.tap(nearMeFinder);
-      await tester.pump();
-      expect(
-        find.text('Explore Near Me requested (10 km default radius).'),
-        findsOneWidget,
-      );
+      await tester.pumpAndSettle();
+      expect(nearbyCalled, isTrue);
 
       // Switch to Explore Map tab
       await tester.tap(find.text('Explore Map'));

@@ -209,10 +209,52 @@ class DiscoveryProvider extends ChangeNotifier {
     }
   }
 
-  /// Placeholder hook for Explore Near Me (wired to GPS + /api/v1/nearby in T-13).
-  void triggerNearMe() {
-    _nearMeTriggerCount += 1;
-    _nearMeStatusMessage = 'Explore Near Me requested (10 km default radius).';
+  /// Reset filters to Explore Near Me defaults (10 km, all categories, both fees,
+  /// no max travel time, preserving current travelMode) and fetch GET /api/v1/nearby.
+  void applyNearMeDefaults() {
+    _keyword = '';
+    _radiusKm = 10.0;
+    _maxTravelMinutes = null;
+    _feeType = FeeType.both;
+    _selectedCategorySlugs = <String>{};
     notifyListeners();
+  }
+
+  Future<void> runNearMeAtActiveLocation() async {
+    applyNearMeDefaults();
+    _isSearching = true;
+    _searchError = null;
+    notifyListeners();
+
+    try {
+      _searchResponse = await apiClient.fetchNearby(
+        latitude: _activeLocation.latitude,
+        longitude: _activeLocation.longitude,
+        radiusKm: 10.0,
+        travelMode: _travelMode,
+      );
+      _nearMeStatusMessage =
+          'Showing nearby destinations within 10 km of ${_activeLocation.label}.';
+    } on ApiError catch (err) {
+      _searchError = '${err.errorCode}: ${err.message}';
+    } catch (_) {
+      _searchError = 'Unable to load nearby destinations right now.';
+    } finally {
+      _isSearching = false;
+      notifyListeners();
+    }
+  }
+
+  /// Live Explore Near Me flow: attempts GPS first; if granted, fetches /api/v1/nearby.
+  /// If denied, returns the lookup result so the UI opens LocationPickerSheet.
+  Future<LocationLookupResult> triggerNearMe() async {
+    _nearMeTriggerCount += 1;
+    applyNearMeDefaults();
+
+    final lookup = await requestCurrentLocation();
+    if (lookup.isGranted) {
+      await runNearMeAtActiveLocation();
+    }
+    return lookup;
   }
 }

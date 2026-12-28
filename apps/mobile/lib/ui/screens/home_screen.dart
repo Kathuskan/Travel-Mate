@@ -2,12 +2,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:travel_mate/data/models.dart';
 import 'package:travel_mate/state/discovery_provider.dart';
+import 'package:travel_mate/ui/screens/destination_detail_screen.dart';
 import 'package:travel_mate/ui/widgets/filter_bottom_sheet.dart';
 import 'package:travel_mate/ui/widgets/location_picker_sheet.dart';
 import 'package:travel_mate/ui/widgets/search_results_section.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.onLaunchUrl});
+
+  final LaunchUrlCallback? onLaunchUrl;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -304,7 +307,20 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(height: 20),
 
         // Search Results Section (cards, loading skeletons, empty & error states)
-        SearchResultsSection(onAdjustFilters: _openFilterSheet),
+        SearchResultsSection(
+          onAdjustFilters: _openFilterSheet,
+          onSelectDestination: (item) {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => DestinationDetailScreen(
+                  destinationId: item.id,
+                  summary: item,
+                  onLaunchUrl: widget.onLaunchUrl,
+                ),
+              ),
+            );
+          },
+        ),
       ],
     );
   }
