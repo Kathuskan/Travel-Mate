@@ -1,12 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:travel_mate/state/discovery_provider.dart';
+import 'package:travel_mate/ui/screens/explore_map_screen.dart';
 import 'package:travel_mate/ui/screens/home_screen.dart';
+import 'package:travel_mate/ui/widgets/maplibre_canvas.dart';
 
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, this.autoLoadCategories = true});
+  const AppShell({
+    super.key,
+    this.autoLoadCategories = true,
+    this.mapCanvasBuilder,
+  });
 
   final bool autoLoadCategories;
+  final MapCanvasBuilder? mapCanvasBuilder;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -47,7 +54,7 @@ class _AppShellState extends State<AppShell> {
       body: SafeArea(
         child: selectedIndex == 0
             ? const HomeScreen()
-            : const _ExploreMapPlaceholderView(),
+            : ExploreMapScreen(mapCanvasBuilder: widget.mapCanvasBuilder),
       ),
       floatingActionButton: Semantics(
         button: true,
@@ -91,45 +98,6 @@ class _AppShellState extends State<AppShell> {
             label: 'Explore Map',
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ExploreMapPlaceholderView extends StatelessWidget {
-  const _ExploreMapPlaceholderView();
-
-  @override
-  Widget build(BuildContext context) {
-    final provider = context.watch<DiscoveryProvider>();
-    final theme = Theme.of(context);
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.map_outlined,
-              size: 48,
-              color: theme.colorScheme.primary,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Explore Map',
-              style: theme.textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              provider.categories.isEmpty
-                  ? 'Interactive MapLibre view will be wired in T-12.'
-                  : '${provider.categories.length} categories ready for map discovery.',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall,
-            ),
-          ],
-        ),
       ),
     );
   }
