@@ -1,0 +1,123 @@
+name: Travel Mate P0 CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  backend:
+    name: Backend & PostGIS Migrations
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: travelmate
+          POSTGRES_PASSWORD: travelmate_ci_password
+          POSTGRES_DB: travelmate
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U travelmate -d travelmate"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    env:
+      DATABASE_URL: postgresql+psycopg://travelmate:travelmate_ci_password@localhost:5432/travelmate
+      REDIS_URL: redis://localhost:6379/0
+      ADMIN_API_KEY: ci_test_admin_key
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e "backend[dev]"
+
+      - name: Lint backend and pipelines (Ruff)
+        run: ruff check backend pipelines
+
+      - name: Run backend test suite (Pytest)
+        run: PYTHONPATH=backend pytest backend/tests
+
+      - name: Apply Alembic migrations against live PostGIS
+        run: alembic -c backend/migrations/alembic.ini upgrade head
+
+      - name: Seed P0 categories (idempotent check)
+        run: |
+          PYTHONPATH=backend python -m app.core.seed_categories
+          PYTHONPATH=backend python -m app.core.seed_categories
+
+  admin:
+    name: Admin Dashboard (Next.js)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/admin
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: apps/admin/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint Admin Dashboard
+        run: npm run lint
+
+      - name: Build Admin Dashboard
+        run: npm run build
+
+  mobile:
+    name: Mobile App (Flutter)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: "stable"
+          cache: true
+
+      - name: Get Flutter dependencies
+        run: flutter pub get
+
+      - name: Analyze Flutter code
+        run: flutter analyze
+
+      - name: Run Flutter unit & widget tests
+        run: flutter test
