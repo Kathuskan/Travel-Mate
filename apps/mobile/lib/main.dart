@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:travel_mate/core/theme.dart';
 import 'package:travel_mate/data/api_client.dart';
+import 'package:travel_mate/data/location_service.dart';
 import 'package:travel_mate/state/discovery_provider.dart';
 import 'package:travel_mate/ui/app_shell.dart';
 
@@ -13,10 +14,12 @@ class TravelMateApp extends StatelessWidget {
   const TravelMateApp({
     super.key,
     this.apiClient,
+    this.locationService,
     this.autoLoadCategories = true,
   });
 
   final TravelMateApiClient? apiClient;
+  final LocationService? locationService;
   final bool autoLoadCategories;
 
   @override
@@ -24,6 +27,7 @@ class TravelMateApp extends StatelessWidget {
     return ChangeNotifierProvider<DiscoveryProvider>(
       create: (_) => DiscoveryProvider(
         apiClient: apiClient ?? TravelMateApiClient(),
+        locationService: locationService,
       ),
       child: MaterialApp(
         title: 'Travel Mate',

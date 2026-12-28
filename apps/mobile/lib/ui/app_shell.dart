@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:travel_mate/state/discovery_provider.dart';
+import 'package:travel_mate/ui/screens/home_screen.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key, this.autoLoadCategories = true});
@@ -45,7 +46,7 @@ class _AppShellState extends State<AppShell> {
       ),
       body: SafeArea(
         child: selectedIndex == 0
-            ? const _HomePlaceholderView()
+            ? const HomeScreen()
             : const _ExploreMapPlaceholderView(),
       ),
       floatingActionButton: Semantics(
@@ -95,64 +96,6 @@ class _AppShellState extends State<AppShell> {
   }
 }
 
-class _HomePlaceholderView extends StatelessWidget {
-  const _HomePlaceholderView();
-
-  @override
-  Widget build(BuildContext context) {
-    final provider = context.watch<DiscoveryProvider>();
-    final theme = Theme.of(context);
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-      children: [
-        Text(
-          'Discover Sri Lanka',
-          style: theme.textTheme.headlineSmall,
-        ),
-        const SizedBox(height: 6),
-        Text(
-          'Verified destinations across Kandy, Nuwara Eliya, and Galle.',
-          style: theme.textTheme.bodySmall,
-        ),
-        const SizedBox(height: 20),
-        Text(
-          'Categories',
-          style: theme.textTheme.titleMedium,
-        ),
-        const SizedBox(height: 12),
-        if (provider.isLoadingCategories)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 24),
-            child: Center(child: CircularProgressIndicator()),
-          )
-        else if (provider.errorMessage != null)
-          _ErrorBanner(
-            message: provider.errorMessage!,
-            onRetry: provider.loadCategories,
-          )
-        else if (provider.categories.isEmpty)
-          Text(
-            'No categories loaded yet.',
-            style: theme.textTheme.bodySmall,
-          )
-        else
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: provider.categories
-                .map(
-                  (category) => Chip(
-                    label: Text(category.name),
-                  ),
-                )
-                .toList(growable: false),
-          ),
-      ],
-    );
-  }
-}
-
 class _ExploreMapPlaceholderView extends StatelessWidget {
   const _ExploreMapPlaceholderView();
 
@@ -187,41 +130,6 @@ class _ExploreMapPlaceholderView extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _ErrorBanner extends StatelessWidget {
-  const _ErrorBanner({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFF1F2),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFFECDD3)),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.error_outline, color: Color(0xFFBE123C)),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              message,
-              style: const TextStyle(fontSize: 13, color: Color(0xFF9F1239)),
-            ),
-          ),
-          TextButton(
-            onPressed: onRetry,
-            child: const Text('Retry'),
-          ),
-        ],
       ),
     );
   }
