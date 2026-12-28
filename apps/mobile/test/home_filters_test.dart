@@ -181,10 +181,7 @@ void main() {
         expect(capturedSearchBody!['fee_type'], 'free');
         expect(capturedSearchBody!['categories'], ['nature-waterfalls']);
 
-        expect(
-          find.text('Found 2 verified destinations (complete).'),
-          findsOneWidget,
-        );
+        expect(find.text('2 matching places'), findsOneWidget);
       },
     );
   });

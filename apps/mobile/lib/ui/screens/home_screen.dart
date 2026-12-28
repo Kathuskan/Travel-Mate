@@ -4,6 +4,7 @@ import 'package:travel_mate/data/models.dart';
 import 'package:travel_mate/state/discovery_provider.dart';
 import 'package:travel_mate/ui/widgets/filter_bottom_sheet.dart';
 import 'package:travel_mate/ui/widgets/location_picker_sheet.dart';
+import 'package:travel_mate/ui/widgets/search_results_section.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -202,34 +203,6 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
 
-        // Compact Search Status Strip (full result cards arrive in T-11)
-        if (provider.isSearching) ...[
-          const SizedBox(height: 14),
-          const LinearProgressIndicator(),
-        ] else if (provider.searchError != null) ...[
-          const SizedBox(height: 12),
-          Text(
-            provider.searchError!,
-            style: const TextStyle(fontSize: 12, color: Color(0xFFBE123C)),
-          ),
-        ] else if (provider.searchResponse != null) ...[
-          const SizedBox(height: 12),
-          Container(
-            key: const Key('search_summary_banner'),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF0F9FF),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFBAE6FD)),
-            ),
-            child: Text(
-              'Found ${provider.searchResponse!.total} verified destinations '
-              '(${provider.searchResponse!.completeness.apiValue}).',
-              style: const TextStyle(fontSize: 13, color: Color(0xFF0C4A6E)),
-            ),
-          ),
-        ],
-
         const SizedBox(height: 20),
 
         // Category Tiles Grid
@@ -327,6 +300,11 @@ class _HomeScreenState extends State<HomeScreen> {
               );
             },
           ),
+
+        const SizedBox(height: 20),
+
+        // Search Results Section (cards, loading skeletons, empty & error states)
+        SearchResultsSection(onAdjustFilters: _openFilterSheet),
       ],
     );
   }
